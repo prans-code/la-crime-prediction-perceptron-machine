@@ -6,19 +6,35 @@
 <title>LA crime records: Perceptron and neural network</title>
 <meta name="description" content="Interactive dashboard for classifying LAPD crime records as Part 1 or Part 2 with a Perceptron and a neural network: cross-filtered map, time patterns, threshold explorer, error rates by group and the weapon-field side test.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23C6FF00'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root {
-  color-scheme: dark;
-  --bg: #0b0b0b; --surface: #141414; --surface-2: #1d1d1d; --border: #2a2a2a;
-  --text: #f2f2ee; --text-2: #b9b9b2; --muted: #8f8e88; --faint: #343432;
-  --accent: #f2f2ee; --on-accent: #0b0b0b; --brand: #C6FF00;
-  /* model colours: lime marks the neural network, the project's lead model */
-  --perc: #338ced; --lr: #e76624; --nn: #C6FF00; --base: #8f8e88;
-  --seq-0: #13263f; --seq-1: #1757ac; --seq-2: #2a78d6; --seq-3: #6aabf1; --seq-4: #cce3fd;
-  --err-0: #33221a; --err-1: #7a3416; --err-2: #d95926; --err-3: #f08a5d; --err-4: #fbd3bf;
-  --good: #0aac23; --bad: #eb6263;
+  color-scheme: light;
+  --bg: #f6f6f1; --surface: #ffffff; --surface-2: #efefe9; --border: #e3e3dc;
+  --text: #0b0b0c; --text-2: #55554f; --muted: #8a8a83; --faint: #dcdcd4;
+  --accent: #0b0b0c; --on-accent: #ffffff; --brand: #c6ff00; --on-brand: #0b0b0c;
+  --perc: #257de0; --lr: #f47230; --nn: #c6ff00; --nn-line: #0b0b0c; --nn-stroke: #5f7d00; --base: #8a8a83;
+  --seq-0: #e6f0fc; --seq-1: #9ec5f4; --seq-2: #5598e7; --seq-3: #256abf; --seq-4: #0d366b;
+  --err-0: #fdeadf; --err-1: #f6b08f; --err-2: #eb6834; --err-3: #b5441a; --err-4: #6e2809;
+  --good: #008a17; --bad: #c9302c;
   --shadow: none;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+}
+#map .leaflet-tile-pane { filter: saturate(.25) brightness(1.03); }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0c; --surface: #161616; --surface-2: #1f1f1e; --border: #2a2a28;
+    --text: #f2f2ee; --text-2: #b0b0a8; --muted: #8a8a83; --faint: #343432;
+    --accent: #f2f2ee; --on-accent: #0b0b0c;
+    --perc: #338ced; --lr: #e76624; --nn: #c6ff00; --nn-line: #c6ff00; --nn-stroke: #c6ff00; --base: #8a8a83;
+    --seq-0: #13263f; --seq-1: #1757ac; --seq-2: #2a78d6; --seq-3: #6aabf1; --seq-4: #cce3fd;
+    --err-0: #33221a; --err-1: #7a3416; --err-2: #d95926; --err-3: #f08a5d; --err-4: #fbd3bf;
+    --good: #0aac23; --bad: #eb6263;
+  }
+  #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.2); }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -35,41 +51,6 @@ h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; 
 .btn:hover { border-color: var(--muted); }
 .btn:focus-visible, .chip:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-
-/* Story (main view) */
-.kicker { display: inline-block; background: var(--brand); color: var(--on-accent); font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 3px; margin-bottom: 18px; }
-.hero { padding: 28px 0 8px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin: 28px 0; }
-.stat { background: var(--surface); padding: 18px 20px; }
-.stat .v { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
-.stat .l { color: var(--text-2); font-size: .86rem; margin-top: 6px; }
-.story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-bottom: 16px; }
-@media (max-width: 860px) { .story { grid-template-columns: 1fr; } }
-.bars { display: grid; gap: 12px; margin-top: 8px; }
-.bar-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; font-size: .88rem; }
-.bar-track { position: relative; height: 26px; margin-right: 52px; }
-.bar-fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
-.bar-val { position: absolute; top: 50%; transform: translateY(-50%); font-variant-numeric: tabular-nums; font-weight: 650; padding-left: 8px; color: var(--text); }
-.bar-axis { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: .72rem; color: var(--muted); margin-top: 6px; }
-.bar-axis .ticks { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 4px; margin-right: 52px; }
-@media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } .bar-axis { grid-template-columns: 1fr; } .bar-axis > span:first-child { display: none; } }
-.ethics { border: 1px solid var(--muted); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
-.ethics h2 { margin-bottom: 10px; }
-.ethics p, .ethics li { color: var(--text-2); font-size: .9rem; }
-.ethics li { margin-bottom: 6px; }
-.ethics ul { padding-left: 18px; margin: 8px 0 0; }
-.ethics strong { color: var(--text); }
-.section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--border); margin: 40px 0 16px; padding-top: 24px; }
-.section-head h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
-.section-head p { color: var(--text-2); margin: 0; font-size: .9rem; }
-@media (prefers-reduced-motion: no-preference) {
-  .reveal { animation: rise .6s ease-out both; }
-  .reveal.d1 { animation-delay: .08s; } .reveal.d2 { animation-delay: .16s; } .reveal.d3 { animation-delay: .24s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  html { scroll-behavior: smooth; }
-}
-
-.card.ethics { border-color: var(--muted); }
 
 /* Selection bar */
 .selbar { position: sticky; top: 0; z-index: 500; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
@@ -129,7 +110,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .leaflet-container { background: var(--surface-2); font: inherit; }
 .leaflet-tooltip { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .leaflet-tooltip-top:before { border-top-color: var(--border); }
-#map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.2); }
 .legend { display: flex; align-items: center; gap: 10px; font-size: .86rem; color: var(--text-2); margin-top: 10px; flex-wrap: wrap; }
 .legend .lg-t { color: var(--text); font-weight: 650; }
 .legend .ramp { display: flex; height: 14px; width: 220px; max-width: 45vw; border-radius: 3px; overflow: hidden; gap: 2px; }
@@ -177,37 +157,200 @@ th { color: var(--text-2); font-weight: 600; white-space: nowrap; }
 .tip { position: fixed; pointer-events: none; z-index: 1000; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: .8rem; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; max-width: 240px; }
 footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- editorial story ---------- */
+body { font: 17px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1160px; padding: 0 20px 56px; }
+.prose { max-width: 680px; margin: 0 auto; }
+.wide { max-width: 880px; margin: 0 auto; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--border); font-size: .8rem; color: var(--text-2); }
+.masthead strong { color: var(--text); letter-spacing: .02em; }
+.hero { padding: 64px 0 40px; }
+.kicker { display: inline-block; background: var(--brand); color: var(--on-brand); font-weight: 700; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border-radius: 3px; margin-bottom: 22px; }
+.hero h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(2.3rem, 6vw, 4.2rem); line-height: 1.03; letter-spacing: -0.02em; margin: 0 0 22px; max-width: 16ch; }
+.dek { font-size: clamp(1.1rem, 2.2vw, 1.3rem); line-height: 1.5; color: var(--text-2); margin: 0 0 22px; max-width: 34em; }
+.byline { font-size: .82rem; color: var(--muted); }
+.lead { font-size: 1.12rem; }
+.finding { padding: 56px 0; border-top: 1px solid var(--border); }
+.num { font-family: var(--serif); font-size: .95rem; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+.num b { display: inline-block; min-width: 1.9em; padding: 1px 0; text-align: center; background: var(--brand); color: var(--on-brand); border-radius: 3px; margin-right: 8px; font-family: "Inter", system-ui, sans-serif; font-size: .8rem; }
+.finding h2 { font-family: var(--serif); font-weight: 700; font-size: clamp(1.6rem, 3.6vw, 2.35rem); line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 16px; }
+.finding p { margin: 0 0 14px; color: var(--text); }
+.finding p.aside { color: var(--text-2); font-size: .92rem; }
+.figure { margin: 30px auto 6px; }
+.figure figcaption { font-size: .8rem; color: var(--muted); margin-top: 12px; }
+.ftitle { font-weight: 650; font-size: .95rem; margin-bottom: 14px; }
+.srow { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; margin-bottom: 10px; font-size: .9rem; }
+.srow.small { margin-bottom: 6px; font-size: .84rem; }
+.strack { position: relative; height: 28px; margin-right: 150px; }
+.srow.small .strack { height: 20px; }
+.sbar { height: 100%; border-radius: 0 4px 4px 0; }
+.sval { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; padding-left: 8px; }
+.srow .strack .sbar { position: absolute; left: 0; top: 0; }
+.saxis { font-size: .74rem; color: var(--muted); margin-top: 4px; }
+.saxis .strack { height: 18px; border-top: 1px solid var(--border); }
+.saxis .strack span { position: absolute; top: 4px; transform: translateX(-50%); }
+.saxis .strack span:first-child { transform: none; }
+.saxis .strack span:last-child { transform: translateX(-100%); }
+.dumb .dline { position: absolute; top: 50%; height: 2px; background: var(--faint); transform: translateY(-50%); }
+.dot { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); }
+.dot.hollow { background: var(--surface); box-shadow: inset 0 0 0 2px var(--muted); }
+.dumb .sval { font-weight: 500; color: var(--text-2); }
+.sgroup { margin-bottom: 16px; }
+.sgl { font-weight: 650; font-size: .9rem; margin-bottom: 6px; }
+.sgl span { font-weight: 400; color: var(--muted); font-size: .8rem; }
+.key { display: flex; gap: 18px; flex-wrap: wrap; font-size: .82rem; color: var(--text-2); margin-bottom: 14px; }
+.key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+.key i.round { border-radius: 50%; }
+.cols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; height: 240px; align-items: end; }
+.col { display: grid; grid-template-rows: auto 1fr auto auto; height: 100%; text-align: center; font-variant-numeric: tabular-nums; }
+.col .cbar { align-self: end; background: var(--text-2); border-radius: 4px 4px 0 0; margin: 0 26%; }
+.col .cbar.hl { background: var(--text); }
+.cval { font-size: .8rem; color: var(--text-2); align-self: end; padding-bottom: 4px; }
+.clab { font-weight: 650; font-size: .9rem; border-top: 1px solid var(--border); padding-top: 6px; }
+.cshare { font-size: .84rem; color: var(--text-2); }
+.clegend { display: flex; justify-content: space-between; gap: 10px; font-size: .76rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+.sources { font-size: .9rem; }
+.sources li { margin-bottom: 10px; }
+.callout { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--text); border-radius: 6px; padding: 16px 20px; margin: 22px 0; }
+.method { font-size: .92rem; color: var(--text-2); }
+.method dt { font-weight: 650; color: var(--text); margin-top: 10px; }
+.method dd { margin: 2px 0 0; }
+details#explore { border-top: 1px solid var(--border); padding-top: 40px; margin-top: 16px; }
+details#explore > summary { list-style: none; cursor: pointer; max-width: 880px; margin: 0 auto 24px; }
+details#explore > summary::-webkit-details-marker { display: none; }
+details#explore > summary h2 { font-family: var(--serif); font-size: clamp(1.6rem, 3.6vw, 2.35rem); margin: 0 0 6px; display: inline; }
+details#explore > summary .btnlike { display: inline-block; margin-left: 14px; vertical-align: 6px; font-size: .84rem; font-weight: 650; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 6px 14px; }
+details#explore[open] > summary .btnlike::after { content: " \25B4"; }
+details#explore:not([open]) > summary .btnlike::after { content: " \25BE"; }
+details#explore > summary p { color: var(--text-2); margin: 8px 0 0; font-size: .95rem; }
+.explore-body { font-size: 15px; line-height: 1.5; }
+.explore-body h2 { font-family: "Inter", system-ui, sans-serif; }
+.swatch { box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+footer.page { max-width: 880px; margin: 48px auto 0; border-top: 1px solid var(--border); padding-top: 18px; font-size: .8rem; color: var(--muted); }
+footer.page a { color: inherit; }
+a { color: inherit; text-decoration-color: var(--text-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--text); text-decoration-thickness: 2px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip[aria-pressed="false"] { opacity: 1; }
+.selbar { top: 0; }
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .hero { padding: 40px 0 28px; }
+  .finding { padding: 40px 0; }
+  .srow { grid-template-columns: 1fr; gap: 4px; }
+  .strack { margin-right: 120px; }
+  .saxis .slab { display: none; }
+  .cols { gap: 6px; height: 200px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero > * { animation: rise .7s ease-out both; }
+  .hero > *:nth-child(2) { animation-delay: .06s; } .hero > *:nth-child(3) { animation-delay: .12s; } .hero > *:nth-child(4) { animation-delay: .18s; }
+  .finding.pre { opacity: 0; transform: translateY(14px); transition: opacity .6s ease-out, transform .6s ease-out; }
+  .finding.pre.in { opacity: 1; transform: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero reveal">
-    <span class="kicker">Machine learning &middot; Data ethics</span>
+  <div class="masthead"><strong>LA crime records</strong><span>Machine learning &middot; Data ethics</span></div>
+
+  <header class="hero prose">
+    <span class="kicker">Machine learning study</span>
     <h1>Can a simple model tell serious crime records from the rest?</h1>
-    <p class="lede">One million Los Angeles Police Department records from 2020 to 2024, each labelled Part 1 (serious, such as robbery, burglary or car theft) or Part 2 (all other offences). A Perceptron, the simplest learning model, gets most of the way. A neural network gets further. Both learn only from what police recorded.</p>
+    <p class="dek">Los Angeles police sort every crime record into Part 1 (serious crimes such as robbery, burglary and car theft) or Part 2 (everything else). I trained a Perceptron, the simplest learning model, and a small neural network to make that call from when, where and how each crime was recorded.</p>
+    <p class="byline"><span id="records">1,004,894</span> LAPD records, 2020 to 2024 &middot; trained on 2020 to 2022, tested on 2024</p>
   </header>
 
-  <section class="stats reveal d1" id="stats" aria-label="Key results"></section>
+  <section class="finding" aria-labelledby="f1">
+    <div class="prose">
+      <div class="num"><b>1</b>The models</div>
+      <h2 id="f1">A neural network sorts the records better than a Perceptron: <span id="fact1">0.90 vs 0.82</span></h2>
+      <p>A Perceptron draws a single straight dividing line through the data. A neural network stacks many of them, so it can learn combinations, such as an hour that matters only in some places. Both saw exactly the same inputs.</p>
+      <p class="aside">The score is ROC-AUC: the chance that a randomly picked Part 1 record is rated more serious than a randomly picked Part 2 record. 0.5 is a coin toss; 1.0 is perfect.</p>
+    </div>
+    <figure class="figure wide">
+      <div class="ftitle">ROC-AUC on the 2024 test year</div>
+      <div id="chartAuc"></div>
+      <figcaption>The majority baseline always answers "Part 1". Logistic regression is a stronger straight-line model, included for comparison.</figcaption>
+    </figure>
+  </section>
 
-  <div class="story">
-    <section class="card reveal d2" aria-labelledby="scoreHead">
-      <div class="card-head"><h2 id="scoreHead">How well each model separates Part 1 from Part 2</h2></div>
-      <p class="note" style="margin:0 0 8px">ROC-AUC on the 2024 test year: 0.5 is guessing, 1.0 is perfect. Trained on 2020 to 2022, tuned on 2023.</p>
-      <div class="bars" id="scoreBars"></div>
-      <div class="bar-axis" aria-hidden="true"><span></span><div class="ticks"><span>0.5</span><span>0.6</span><span>0.7</span><span>0.8</span><span>0.9</span><span>1.0</span></div></div>
-    </section>
-    <aside class="ethics reveal d3" aria-labelledby="ethicsHead">
-      <h2 id="ethicsHead">Read this before the numbers</h2>
-      <p><strong>Police records measure policing as well as crime.</strong> A record exists only when a crime is reported or found, then written down, so any model trained on them inherits where police looked.</p>
-      <p>This project sorts past records. It does not forecast crime and <strong>must not be used for decisions about people, places or police deployment.</strong> <a href="#ethicsPanel">Why this matters</a></p>
-    </aside>
-  </div>
+  <section class="finding" aria-labelledby="f2">
+    <div class="prose">
+      <div class="num"><b>2</b>A hidden shortcut</div>
+      <h2 id="f2">One field partly gives the answer away, and the Perceptron leans on it most</h2>
+      <p>The weapon field is filled in by the officer who classifies the crime. Aggravated assault (Part 1) is told apart from simple assault (Part 2) largely by whether a weapon was used, so the field hints at the answer. Retrained without it, the Perceptron loses <strong id="weaponDrop">0.12</strong> of its score; the neural network loses far less.</p>
+    </div>
+    <figure class="figure wide">
+      <div class="ftitle">ROC-AUC with and without the weapon field</div>
+      <div class="key"><span><i class="round" style="background:var(--text-2)"></i>With the weapon field</span><span><i class="round" style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--muted)"></i>Without it</span></div>
+      <div id="chartWeapon"></div>
+      <figcaption>Each model was retrained without the field and scored on the same 2024 records.</figcaption>
+    </figure>
+  </section>
 
-  <div class="section-head" id="technical">
-    <h2>Technical detail</h2>
-    <p>Filter the records, explore thresholds and check error rates by group.</p>
-  </div>
+  <section class="finding" aria-labelledby="f3">
+    <div class="prose">
+      <div class="num"><b>3</b>Who the mistakes fall on</div>
+      <h2 id="f3">Mistakes are not spread evenly</h2>
+      <p>A false alarm here means a Part 2 record labelled Part 1. The neural network's false-alarm rate is <span id="fairFact">higher for male victims</span>, which follows the crime mix rather than any rule about sex. The Perceptron labels almost every record with no recorded victim as serious, because most such records are property crimes.</p>
+      <p class="aside">These are descriptions of recorded data, not a verdict on fairness for any real use.</p>
+    </div>
+    <figure class="figure wide">
+      <div class="ftitle">Share of Part 2 records wrongly labelled Part 1, by recorded victim sex (2024)</div>
+      <div id="chartFair"></div>
+      <figcaption>At each model's threshold tuned on 2023. Explore the data below to see false negatives, age bands and areas.</figcaption>
+    </figure>
+  </section>
 
+  <section class="finding" aria-labelledby="f4">
+    <div class="prose">
+      <div class="num"><b>4</b>The data moved</div>
+      <h2 id="f4">In 2024 the records changed, which makes the test harder</h2>
+      <p>In March 2024 the LAPD moved to a new records system, and this dataset stopped receiving most new records. The 2024 records that remain are fewer and more often Part 1. Testing on that year shows how the models cope when the data shift, which a random split would hide.</p>
+    </div>
+    <figure class="figure wide">
+      <div class="ftitle">Records per year and the share that are Part 1</div>
+      <div id="chartYears"></div>
+      <figcaption>A live version using the LAPD's newer dataset is planned.</figcaption>
+    </figure>
+  </section>
+
+  <section class="finding" id="ethics" aria-labelledby="f5">
+    <div class="prose">
+      <div class="num"><b>5</b>Read this before using any of it</div>
+      <h2 id="f5">Police records measure policing as well as crime</h2>
+      <p>A record exists only when a crime is reported or found, and then written down. Where police patrol, what people report and how officers classify crimes all shape the data, so a model trained on it learns those patterns too.</p>
+      <div class="callout"><strong>This project sorts past records. It does not forecast crime, and it must not be used for decisions about people, places or police deployment.</strong></div>
+      <ul class="sources">
+        <li><strong>Bias in the records.</strong> Running a predictive-policing algorithm on Oakland drug-arrest records sent attention mainly to Black neighbourhoods, while public-health estimates suggested drug use was spread across the city (<a href="https://academic.oup.com/jrssig/article/13/5/14/7029190">Lum and Isaac, 2016</a>).</li>
+        <li><strong>Feedback loops.</strong> If predictions send officers somewhere, they record more crime there, and the next round of data "confirms" the prediction. This loop can run away; reports from the public soften it but do not remove it (<a href="https://proceedings.mlr.press/v81/ensign18a.html">Ensign et al., 2018</a>).</li>
+        <li><strong>Los Angeles.</strong> The LAPD used PredPol place-prediction software from 2011 and stopped in April 2020, after a 2019 Inspector General review found its data could not show whether its data-driven programmes worked (<a href="https://www.oig.lacity.org/_files/ugd/b2dd23_21f6fe20f1b84c179abf440d4c049219.pdf">LA OIG, 2019</a>).</li>
+      </ul>
+      <p class="aside">What this project does about it: tests on a later year, reports error rates by group, tests the weapon shortcut and publishes only counts of 5 or more records.</p>
+    </div>
+  </section>
+
+  <section class="finding" aria-labelledby="f6">
+    <div class="prose method">
+      <div class="num"><b>&rarr;</b>How it was done</div>
+      <dl>
+        <dt>Data</dt><dd>LAPD Crime Data 2020 to 2024 (City of Los Angeles open-data portal, public domain), 15 inputs: time, place, premises, weapon, victim age and sex.</dd>
+        <dt>Test</dt><dd>Trained on 2020 to 2022, settings tuned on 2023, scored once on 2024.</dd>
+        <dt>Models</dt><dd>Calibrated Perceptron; logistic regression; neural network with two hidden layers (256 and 128 units). Same preprocessing for all.</dd>
+        <dt>Code</dt><dd><a href="https://github.com/prans-code/la-crime-prediction-perceptron-machine/blob/main/la_crime_perceptron_nn.ipynb">Notebook</a> &middot; <a href="https://github.com/prans-code/la-crime-prediction-perceptron-machine">Repository and README</a> &middot; <a href="https://github.com/prans-code/la-crime-prediction-perceptron-machine/tree/main/archive">Original course version</a></dd>
+      </dl>
+    </div>
+  </section>
+
+  <details id="explore">
+    <summary>
+      <h2>Explore the data</h2><span class="btnlike">Open</span>
+      <p>Filter by area, year, hour, victim and premises; map the 21 LAPD areas; move the models' thresholds and compare error rates.</p>
+    </summary>
+    <div class="explore-body">
   <div class="selbar" role="status" aria-live="polite">
     <div class="in">
       <div class="count"><strong id="selCount">0</strong> of <span id="allCount">0</span> records selected <span id="withheldNote"></span></div>
@@ -295,8 +438,6 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     </section>
   </div>
 
-  <details class="more" id="moreDetail">
-    <summary>Show more detail: time patterns, threshold explorer, ROC curves</summary>
     <div class="grid">
     <section class="card span-12">
       <div class="card-head">
@@ -368,23 +509,13 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       <p class="note">Whole 2024 test year at the tuned thresholds; not affected by filters. ROC-AUC is the chance a random Part 1 record scores above a random Part 2 record.</p>
     </section>
     </div>
+
+    </div>
   </details>
 
-  <div class="grid" style="margin-top:16px">
-    <section class="card span-12 ethics" id="ethicsPanel" aria-labelledby="ethicsPanelHead">
-      <h2 id="ethicsPanelHead">Crime data, prediction and feedback loops</h2>
-      <ul>
-        <li><strong>Bias in the records.</strong> Running a predictive-policing algorithm on Oakland drug-arrest records sent attention mainly to Black neighbourhoods, while public-health estimates suggested drug use was spread across the city (<a href="https://academic.oup.com/jrssig/article/13/5/14/7029190">Lum and Isaac, 2016</a>).</li>
-        <li><strong>Feedback loops.</strong> If predictions send officers somewhere, they record more crime there, and the next data "confirm" the prediction. This loop can run away; reports from the public soften it but do not remove it (<a href="https://proceedings.mlr.press/v81/ensign18a.html">Ensign et al., 2018</a>).</li>
-        <li><strong>Los Angeles.</strong> The LAPD used PredPol place-prediction software from 2011 and stopped in April 2020, after a 2019 Inspector General review found its data could not show whether its data-driven programmes worked (<a href="https://www.oig.lacity.org/_files/ugd/b2dd23_21f6fe20f1b84c179abf440d4c049219.pdf">LA OIG, 2019</a>).</li>
-        <li><strong>What this project does.</strong> It tests on a later year, checks error rates by victim sex and area (above), shows how much the officer-recorded weapon field gives the answer away, and publishes only counts of 5 or more records.</li>
-      </ul>
-    </section>
-  </div>
-
-  <footer>
-    Data: Los Angeles Police Department, <a href="https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8">Crime Data from 2020 to 2024</a> (CC0 1.0). Map tiles &copy; OpenStreetMap contributors.
-    For learning and analysis of aggregate patterns only; not for decisions about individual people, places or police deployment.
+  <footer class="page">
+    Data: Los Angeles Police Department, <a href="https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8">Crime Data from 2020 to 2024</a> (CC0 1.0). Map tiles &copy; OpenStreetMap contributors. Counts only; no count below 5 records is shown.
+    Began as a solo machine-learning course project. For learning and analysis of aggregate patterns only.
   </footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -531,7 +662,9 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   }
 
   /* ---------- theme (single dark theme) ---------- */
-  function isDark() { return true; }
+  var darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
+  function isDark() { return darkMQ.matches; }
+  darkMQ.addEventListener("change", function () { rebuildCharts(); renderAll(); renderStory(); });
 
   /* ---------- helpers ---------- */
   function showTip(html, x, y) {
@@ -746,7 +879,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     o.plugins.legend.labels.filter = function (item) { return item.text.indexOf("current") < 0; };
     o.plugins.tooltip.callbacks = { label: function (c) { return c.dataset.label + ": " + pct(c.parsed.y) + " at " + c.parsed.x.toFixed(2); } };
     var ds = [];
-    [["Perceptron", "--perc"], ["Neural network", "--nn"]].forEach(function (m) {
+    [["Perceptron", "--perc"], ["Neural network", "--nn-stroke"]].forEach(function (m) {
       ds.push({ label: m[0] + " precision", data: [], borderColor: css(m[1]), backgroundColor: css(m[1]), borderWidth: 2, pointRadius: 0 });
       ds.push({ label: m[0] + " recall", data: [], borderColor: css(m[1]), backgroundColor: css(m[1]), borderWidth: 2, borderDash: [6, 4], pointRadius: 0 });
     });
@@ -758,7 +891,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     o.plugins.tooltip.callbacks = { label: function (c) { return c.dataset.label + ": " + pct(c.parsed.y); } };
     make("fairChart", { type: "bar", data: { labels: [], datasets: [
       { label: "Perceptron", data: [], backgroundColor: css("--perc"), borderRadius: 4, borderSkipped: "start" },
-      { label: "Neural network", data: [], backgroundColor: css("--nn"), borderRadius: 4, borderSkipped: "start" }] }, options: o });
+      { label: "Neural network", data: [], backgroundColor: css("--nn"), borderColor: css("--nn-line"), borderWidth: 1.5, borderRadius: 4, borderSkipped: "start" }] }, options: o });
 
     o = baseOpts(); o.scales.y.min = 0; o.scales.y.max = 1;
     o.scales.y.title = { display: true, text: "ROC-AUC (test 2024)", color: css("--text-2") };
@@ -771,7 +904,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     o.scales.x.title = { display: true, text: "False positive rate", color: css("--text-2") };
     o.scales.y.title = { display: true, text: "True positive rate", color: css("--text-2") };
     var rds = Object.keys(D.roc).map(function (k) {
-      return { label: k, data: D.roc[k].map(function (p) { return { x: p[0], y: p[1] }; }), borderColor: css(MODEL_VAR[k]), backgroundColor: css(MODEL_VAR[k]), borderWidth: 2, pointRadius: 0 };
+      return { label: k, data: D.roc[k].map(function (p) { return { x: p[0], y: p[1] }; }), borderColor: css(k === "Neural network" ? "--nn-stroke" : MODEL_VAR[k]), backgroundColor: css(MODEL_VAR[k]), borderWidth: 2, pointRadius: 0 };
     });
     rds.push({ label: "Chance", data: [{ x: 0, y: 0 }, { x: 1, y: 1 }], borderColor: css("--muted"), backgroundColor: css("--muted"), borderDash: [5, 4], borderWidth: 1, pointRadius: 0 });
     make("rocChart", { type: "line", data: { datasets: rds }, options: o });
@@ -863,30 +996,72 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     }).join("");
   }
 
+  /* ---------- story (fixed: whole data set, tuned thresholds, not affected by filters) ---------- */
+  var R0 = null;
+  function bar(pctWidth, cls, style) { return "<div class='sbar " + (cls || "") + "' style='width:" + Math.max(0.6, pctWidth).toFixed(1) + "%;" + (style || "") + "'></div>"; }
+  function modelFill(name) { return "background:var(" + MODEL_VAR[name] + ")" + (name === "Neural network" ? ";box-shadow:inset 0 0 0 1.5px var(--nn-line)" : ""); }
   function renderStory() {
     var by = {}, wp = {};
     D.models.forEach(function (m) { by[m.name] = m; });
     D.weapon.forEach(function (w) { wp[w.model] = w; });
     var p = by["Perceptron"], nn = by["Neural network"];
-    var stats = [
-      [fmt(D.meta.records), "LAPD crime records, 2020 to 2024"],
-      [nn["ROC-AUC"].toFixed(2), "neural network ROC-AUC on 2024 records (Perceptron " + p["ROC-AUC"].toFixed(2) + ")"],
-      [pct(nn["Accuracy"], 0), "of 2024 records the neural network labels correctly"],
-      ["−" + (wp["Perceptron"]["with"] - wp["Perceptron"].without).toFixed(2), "Perceptron ROC-AUC lost without the weapon field, which partly gives the answer away"]
-    ];
-    $("stats").innerHTML = stats.map(function (s) { return "<div class='stat'><div class='v'>" + s[0] + "</div><div class='l'>" + s[1] + "</div></div>"; }).join("");
-    $("scoreBars").innerHTML = D.models.map(function (m) {
-      var w = Math.max(0, (m["ROC-AUC"] - 0.5) / 0.5) * 100;
-      return "<div class='bar-row' data-name='" + m.name + "'><span>" + m.name + "</span><div class='bar-track'><div class='bar-fill' style='width:" + w.toFixed(1) +
-        "%;background:var(" + MODEL_VAR[m.name] + ")'></div><span class='bar-val' style='left:" + w.toFixed(1) + "%'>" + m["ROC-AUC"].toFixed(3) + "</span></div></div>";
-    }).join("");
+
+    $("fact1").textContent = nn["ROC-AUC"].toFixed(2) + " vs " + p["ROC-AUC"].toFixed(2);
+    $("records").textContent = fmt(D.meta.records);
+
+    // 1. ROC-AUC by model, axis from 0.5 (guessing) to 1.0
+    $("chartAuc").innerHTML = D.models.map(function (m) {
+      var w = (m["ROC-AUC"] - 0.5) / 0.5 * 100;
+      return "<div class='srow'><span class='slab'>" + m.name + "</span><div class='strack'>" + bar(w, "", modelFill(m.name)) +
+        "<span class='sval' style='left:" + w.toFixed(1) + "%'>" + m["ROC-AUC"].toFixed(3) + "</span></div></div>";
+    }).join("") + axis([0.5, 0.6, 0.7, 0.8, 0.9, 1.0], function (v) { return v.toFixed(1); });
+
+    // 2. weapon field: ROC-AUC with and without it
+    $("chartWeapon").innerHTML = D.weapon.map(function (w) {
+      var a = (w.without - 0.5) / 0.5 * 100, b = (w["with"] - 0.5) / 0.5 * 100;
+      return "<div class='srow'><span class='slab'>" + w.model + "</span><div class='strack dumb'>" +
+        "<div class='dline' style='left:" + a.toFixed(1) + "%;width:" + (b - a).toFixed(1) + "%'></div>" +
+        "<div class='dot hollow' style='left:" + a.toFixed(1) + "%' title='Without weapon field'></div>" +
+        "<div class='dot' style='left:" + b.toFixed(1) + "%;" + modelFill(w.model) + "' title='With weapon field'></div>" +
+        "<span class='sval' style='left:calc(" + b.toFixed(1) + "% + 14px)'>" + w["with"].toFixed(2) + " → " + w.without.toFixed(2) +
+        " (−" + (w["with"] - w.without).toFixed(2) + ")</span></div></div>";
+    }).join("") + axis([0.5, 0.6, 0.7, 0.8, 0.9, 1.0], function (v) { return v.toFixed(1); });
+    $("weaponDrop").textContent = (wp["Perceptron"]["with"] - wp["Perceptron"].without).toFixed(2);
+
+    // 3. false positive rate by victim sex at the tuned thresholds
+    var rows = D.dims.sex.map(function (l, g) {
+      return { l: l, n: R0.sexN[g], cp: conf(R0.hSex[0], g * 2 * NB, tuned.perc), cn: conf(R0.hSex[1], g * 2 * NB, tuned.nn) };
+    });
+    $("chartFair").innerHTML = rows.map(function (r) {
+      return "<div class='sgroup'><div class='sgl'>" + r.l + " <span>(" + fmt(r.n) + " records in 2024)</span></div>" +
+        [["Perceptron", r.cp.fpr], ["Neural network", r.cn.fpr]].map(function (m) {
+          return "<div class='srow small'><span class='slab'>" + m[0] + "</span><div class='strack'>" + bar(m[1] * 100, "", modelFill(m[0])) +
+            "<span class='sval' style='left:" + (m[1] * 100).toFixed(1) + "%'>" + pct(m[1], 0) + "</span></div></div>";
+        }).join("") + "</div>";
+    }).join("") + axis([0, 0.25, 0.5, 0.75, 1], function (v) { return Math.round(v * 100) + "%"; });
+    var fem = rows[0], mal = rows[1];
+    $("fairFact").textContent = pct(mal.cn.fpr, 0) + " for male victims against " + pct(fem.cn.fpr, 0) + " for female victims";
+
+    // 4. records per year with the Part 1 share
+    var maxY = Math.max.apply(null, Array.prototype.slice.call(R0.year));
+    $("chartYears").innerHTML = "<div class='cols'>" + D.dims.years.map(function (y, i) {
+      return "<div class='col'><span class='cval'>" + Math.round(R0.year[i] / 1000) + "k</span><div class='cbar" + (y === 2024 ? " hl" : "") + "' style='height:" +
+        (R0.year[i] / maxY * 100).toFixed(1) + "%'></div><span class='clab'>" + y + "</span><span class='cshare'>" + pct(R0.yearP1[i] / R0.year[i], 0) + "</span></div>";
+    }).join("") + "</div><div class='clegend'><span>Records per year (bars)</span><span>Part 1 share (bottom row)</span></div>";
   }
-  $("scoreBars").addEventListener("mousemove", function (e) {
-    var row = e.target.closest(".bar-row"); if (!row) { hideTip(); return; }
-    var m = D.models.filter(function (x) { return x.name === row.getAttribute("data-name"); })[0];
-    showTip("<strong>" + m.name + "</strong><br>ROC-AUC " + m["ROC-AUC"].toFixed(3) + "<br>Accuracy " + pct(m["Accuracy"]) + "<br>Macro F1 " + m["Macro F1"].toFixed(3), e.clientX, e.clientY);
-  });
-  $("scoreBars").addEventListener("mouseleave", hideTip);
+  function axis(ticks, f) {
+    var lo = ticks[0], hi = ticks[ticks.length - 1];
+    return "<div class='srow saxis' aria-hidden='true'><span class='slab'></span><div class='strack'>" + ticks.map(function (t) {
+      return "<span style='left:" + ((t - lo) / (hi - lo) * 100).toFixed(1) + "%'>" + f(t) + "</span>";
+    }).join("") + "</div></div>";
+  }
+  function initReveal() {
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(".finding").forEach(function (el) { el.classList.add("pre"); io.observe(el); });
+  }
 
   function renderScores() {
     $("scoreTable").querySelector("tbody").innerHTML = D.models.map(function (m) {
@@ -914,14 +1089,19 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   }
 
   initMap();
-  $("moreDetail").addEventListener("toggle", function () {
-    if (this.open) Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+  // Views inside the folded Explore section are laid out at zero size until it opens
+  $("explore").addEventListener("toggle", function () {
+    if (!this.open) return;
+    map.invalidateSize();
+    Object.keys(charts).forEach(function (k) { charts[k].resize(); });
   });
   rebuildCharts();
   renderScores();
-  renderStory();
   R = aggregate();
+  R0 = R;
   renderAll();
+  renderStory();
+  initReveal();
 })();
 </script>
 </body>
