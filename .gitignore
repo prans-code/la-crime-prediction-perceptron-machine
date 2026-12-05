@@ -1,0 +1,7 @@
+# Data (downloaded by the notebook; not tracked)
+data/
+
+# Python
+__pycache__/
+.ipynb_checkpoints/
+.venv/
