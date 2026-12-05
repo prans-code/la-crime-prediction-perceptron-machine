@@ -3,59 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LA Crime Classifier Dashboard</title>
+<title>LA crime records: Perceptron and neural network</title>
 <meta name="description" content="Interactive dashboard for classifying LAPD crime records as Part 1 or Part 2 with a Perceptron and a neural network: cross-filtered map, time patterns, threshold explorer, error rates by group and the weapon-field side test.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232a78d6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23C6FF00'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root {
-  color-scheme: light;
-  --bg: #f4f4f1; --surface: #fcfcfb; --surface-2: #f0efeb; --border: #e2e1dc;
-  --text: #0b0b0b; --text-2: #52514e; --muted: #8a8985; --faint: #d6d5cf;
-  --accent: #2a78d6; --on-accent: #ffffff;
-  --perc: #2a78d6; --lr: #1baf7a; --nn: #eb6834; --base: #8a8985;
-  --seq-0: #e6f0fc; --seq-1: #9ec5f4; --seq-2: #5598e7; --seq-3: #256abf; --seq-4: #0d366b;
-  --err-0: #fdeadf; --err-1: #f6b08f; --err-2: #eb6834; --err-3: #b5441a; --err-4: #6e2809;
-  --good: #008300; --bad: #c9302c;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(0,0,0,.04);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #2f2f2c;
-    --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e88; --faint: #3a3a37;
-    --accent: #3987e5; --on-accent: #ffffff;
-    --perc: #3987e5; --lr: #199e70; --nn: #d95926; --base: #8f8e88;
-    --seq-0: #1d2a3a; --seq-1: #184f95; --seq-2: #2a78d6; --seq-3: #6da7ec; --seq-4: #cde2fb;
-    --err-0: #33221a; --err-1: #7a3416; --err-2: #d95926; --err-3: #f08a5d; --err-4: #fbd3bf;
-    --good: #0ca30c; --bad: #e66767;
-    --shadow: none;
-  }
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #2f2f2c;
-  --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e88; --faint: #3a3a37;
-  --accent: #3987e5; --on-accent: #ffffff;
-  --perc: #3987e5; --lr: #199e70; --nn: #d95926; --base: #8f8e88;
-  --seq-0: #1d2a3a; --seq-1: #184f95; --seq-2: #2a78d6; --seq-3: #6da7ec; --seq-4: #cde2fb;
+  --bg: #0b0b0b; --surface: #141414; --surface-2: #1d1d1d; --border: #2a2a2a;
+  --text: #f2f2ee; --text-2: #b9b9b2; --muted: #8f8e88; --faint: #343432;
+  --accent: #C6FF00; --on-accent: #0b0b0b;
+  /* model colours: lime marks the neural network, the project's lead model */
+  --perc: #338ced; --lr: #e76624; --nn: #C6FF00; --base: #8f8e88;
+  --seq-0: #13263f; --seq-1: #1757ac; --seq-2: #2a78d6; --seq-3: #6aabf1; --seq-4: #cce3fd;
   --err-0: #33221a; --err-1: #7a3416; --err-2: #d95926; --err-3: #f08a5d; --err-4: #fbd3bf;
-  --good: #0ca30c; --bad: #e66767;
+  --good: #0aac23; --bad: #eb6263;
   --shadow: none;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
-a { color: var(--accent); }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+a { color: var(--text); text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--accent); color: var(--on-accent); }
 .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
 header.top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
-h1 { font-size: 1.55rem; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
-h2 { font-size: 1.02rem; margin: 0; }
+h1 { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin: 0 0 18px; letter-spacing: -0.035em; font-weight: 800; max-width: 18ch; }
+h2 { font-size: 1.05rem; margin: 0; letter-spacing: -0.01em; }
 h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; }
-.lede { color: var(--text-2); margin: 0; max-width: 75ch; }
+.lede { color: var(--text-2); margin: 0; max-width: 62ch; font-size: 1.05rem; }
 .btn { font: inherit; font-size: .84rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
 .btn:focus-visible, .chip:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+/* Story (main view) */
+.kicker { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 3px; margin-bottom: 18px; }
+.hero { padding: 28px 0 8px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin: 28px 0; }
+.stat { background: var(--surface); padding: 18px 20px; }
+.stat .v { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.stat .l { color: var(--text-2); font-size: .86rem; margin-top: 6px; }
+.story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 860px) { .story { grid-template-columns: 1fr; } }
+.bars { display: grid; gap: 12px; margin-top: 8px; }
+.bar-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; font-size: .88rem; }
+.bar-track { position: relative; height: 26px; margin-right: 52px; }
+.bar-fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar-val { position: absolute; top: 50%; transform: translateY(-50%); font-variant-numeric: tabular-nums; font-weight: 650; padding-left: 8px; color: var(--text); }
+.bar-axis { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: .72rem; color: var(--muted); margin-top: 6px; }
+.bar-axis .ticks { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 4px; margin-right: 52px; }
+@media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } .bar-axis { grid-template-columns: 1fr; } .bar-axis > span:first-child { display: none; } }
+.ethics { border: 1px solid var(--accent); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
+.ethics h2 { margin-bottom: 10px; }
+.ethics p, .ethics li { color: var(--text-2); font-size: .9rem; }
+.ethics li { margin-bottom: 6px; }
+.ethics ul { padding-left: 18px; margin: 8px 0 0; }
+.ethics strong { color: var(--text); }
+.section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--border); margin: 40px 0 16px; padding-top: 24px; }
+.section-head h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+.section-head p { color: var(--text-2); margin: 0; font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: rise .6s ease-out both; }
+  .reveal.d1 { animation-delay: .08s; } .reveal.d2 { animation-delay: .16s; } .reveal.d3 { animation-delay: .24s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  html { scroll-behavior: smooth; }
+}
+
+.card.ethics { border-color: var(--accent); }
 
 /* Selection bar */
 .selbar { position: sticky; top: 0; z-index: 500; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
@@ -75,7 +89,8 @@ details.filters[open] > summary::after { content: "Hide"; }
 .fgroup label.fl, .fgroup .fl { display: block; font-size: .78rem; color: var(--text-2); font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: .8rem; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
+.chip[aria-pressed="false"] { opacity: .7; }
 select { font: inherit; font-size: .88rem; width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .range-row { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; font-size: .8rem; color: var(--text-2); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
@@ -102,8 +117,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .leaflet-container { background: var(--surface-2); font: inherit; }
 .leaflet-tooltip { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .leaflet-tooltip-top:before { border-top-color: var(--border); }
-#map .leaflet-tile-pane { filter: saturate(.3) brightness(1.03); }
-#map.dark-tiles .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.3); }
+#map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.2); }
 .legend { display: flex; align-items: center; gap: 8px; font-size: .76rem; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; }
 .legend .ramp { display: flex; height: 10px; width: 160px; border-radius: 3px; overflow: hidden; }
 .legend .ramp span { flex: 1; }
@@ -114,7 +128,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: .68rem; color: var(--text-2); }
 .heat .cell { height: 22px; border-radius: 3px; transition: opacity .15s; }
 .heat .cell.off { opacity: .18; }
-.heat .cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+.heat .cell:hover { outline: 2px solid var(--accent); outline-offset: -1px; }
 .heat .lab { display: flex; align-items: center; }
 .heat .hr { text-align: center; }
 @media (max-width: 600px) { .heat .cell { height: 15px; } .heat .hr:nth-child(odd) { visibility: hidden; } .heat { grid-template-columns: 28px repeat(24, minmax(0, 1fr)); gap: 1px; } }
@@ -154,13 +168,32 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>LA crime records: Perceptron and neural network</h1>
-      <p class="lede">Classifying LAPD crime records as Part 1 (more serious) or Part 2 from time, place, premises, weapon and victim details. Models trained on 2020 to 2022, tuned on 2023 and scored on 2024. Every view below is built from embedded counts, not individual records.</p>
-    </div>
-    <button class="btn" id="themeBtn" type="button">Dark theme</button>
+  <header class="hero reveal">
+    <span class="kicker">Machine learning &middot; Data ethics</span>
+    <h1>Can a simple model tell serious crime records from the rest?</h1>
+    <p class="lede">One million Los Angeles Police Department records from 2020 to 2024, each labelled Part 1 (serious, such as robbery, burglary or car theft) or Part 2 (all other offences). A Perceptron, the simplest learning model, gets most of the way. A neural network gets further. Both learn only from what police recorded.</p>
   </header>
+
+  <section class="stats reveal d1" id="stats" aria-label="Key results"></section>
+
+  <div class="story">
+    <section class="card reveal d2" aria-labelledby="scoreHead">
+      <div class="card-head"><h2 id="scoreHead">How well each model separates Part 1 from Part 2</h2></div>
+      <p class="note" style="margin:0 0 8px">ROC-AUC on the 2024 test year: 0.5 is guessing, 1.0 is perfect. Trained on 2020 to 2022, tuned on 2023.</p>
+      <div class="bars" id="scoreBars"></div>
+      <div class="bar-axis" aria-hidden="true"><span></span><div class="ticks"><span>0.5</span><span>0.6</span><span>0.7</span><span>0.8</span><span>0.9</span><span>1.0</span></div></div>
+    </section>
+    <aside class="ethics reveal d3" aria-labelledby="ethicsHead">
+      <h2 id="ethicsHead">Read this before the numbers</h2>
+      <p><strong>Police records measure policing as well as crime.</strong> A record exists only when a crime is reported or found, then written down, so any model trained on them inherits where police looked.</p>
+      <p>This project sorts past records. It does not forecast crime and <strong>must not be used for decisions about people, places or police deployment.</strong> <a href="#ethicsPanel">Why this matters</a></p>
+    </aside>
+  </div>
+
+  <div class="section-head" id="technical">
+    <h2>Technical detail</h2>
+    <p>Filter the records, explore thresholds and check error rates by group.</p>
+  </div>
 
   <div class="selbar" role="status" aria-live="polite">
     <div class="in">
@@ -313,6 +346,16 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       <div style="overflow-x:auto;margin-top:10px"><table id="scoreTable"><thead><tr><th>Model</th><th>ROC-AUC</th><th>Accuracy</th><th>Macro F1</th></tr></thead><tbody></tbody></table></div>
       <p class="note">Whole 2024 test year at the tuned thresholds; not affected by filters. ROC-AUC is the chance a random Part 1 record scores above a random Part 2 record.</p>
     </section>
+
+    <section class="card span-12 ethics" id="ethicsPanel" aria-labelledby="ethicsPanelHead">
+      <h2 id="ethicsPanelHead">Crime data, prediction and feedback loops</h2>
+      <ul>
+        <li><strong>Bias in the records.</strong> Running a predictive-policing algorithm on Oakland drug-arrest records sent attention mainly to Black neighbourhoods, while public-health estimates suggested drug use was spread across the city (<a href="https://academic.oup.com/jrssig/article/13/5/14/7029190">Lum and Isaac, 2016</a>).</li>
+        <li><strong>Feedback loops.</strong> If predictions send officers somewhere, they record more crime there, and the next data "confirm" the prediction. This loop can run away; reports from the public soften it but do not remove it (<a href="https://proceedings.mlr.press/v81/ensign18a.html">Ensign et al., 2018</a>).</li>
+        <li><strong>Los Angeles.</strong> The LAPD used PredPol place-prediction software from 2011 and stopped in April 2020, after a 2019 Inspector General review found its data could not show whether its data-driven programmes worked (<a href="https://www.oig.lacity.org/_files/ugd/b2dd23_21f6fe20f1b84c179abf440d4c049219.pdf">LA OIG, 2019</a>).</li>
+        <li><strong>What this project does.</strong> It tests on a later year, checks error rates by victim sex and area (above), shows how much the officer-recorded weapon field gives the answer away, and publishes only counts of 5 or more records.</li>
+      </ul>
+    </section>
   </div>
 
   <footer>
@@ -461,19 +504,8 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       f1: tp ? 2 * tp / (2 * tp + fp + fn) : NaN };
   }
 
-  /* ---------- theme ---------- */
-  try { var saved = localStorage.getItem("lacrime-theme"); if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved); } catch (e) {}
-  function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; }
-  function themeLabel() { $("themeBtn").textContent = isDark() ? "Light theme" : "Dark theme"; }
-  $("themeBtn").addEventListener("click", function () {
-    var next = isDark() ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    try { localStorage.setItem("lacrime-theme", next); } catch (e) {}
-    themeLabel(); rebuildCharts(); renderAll();
-  });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-    if (!root.getAttribute("data-theme")) { themeLabel(); rebuildCharts(); renderAll(); }
-  });
+  /* ---------- theme (single dark theme) ---------- */
+  function isDark() { return true; }
 
   /* ---------- helpers ---------- */
   function showTip(html, x, y) {
@@ -596,7 +628,6 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     return c.n ? c.err : NaN;
   }
   function renderMap() {
-    $("map").classList.toggle("dark-tiles", isDark());
     var vals = D.dims.areas.map(function (_, i) { return areaValue(i); });
     var mm = minmax(vals), prefix = mapMode === "share" ? "--seq-" : "--err-";
     var maxN = Math.max.apply(null, Array.prototype.slice.call(R.area)) || 1;
@@ -652,7 +683,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   /* ---------- charts ---------- */
   var charts = {};
   function baseOpts() {
-    var grid = css("--border"), text = css("--text-2");
+    var grid = css("--surface-2"), text = css("--text-2");
     return {
       responsive: true, maintainAspectRatio: false, animation: false,
       plugins: { legend: { labels: { color: text, boxWidth: 12, boxHeight: 12 } },
@@ -721,7 +752,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   }
 
   function renderYearPrem() {
-    var acc = css("--accent"), faint = css("--faint");
+    var acc = css("--text-2"), faint = css("--faint");
     var yc = charts.yearChart;
     yc.data.datasets[0].data = Array.prototype.slice.call(R.year);
     yc.data.datasets[0].backgroundColor = S.year.map(function (on) { return on ? acc : faint; });
@@ -806,6 +837,31 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     }).join("");
   }
 
+  function renderStory() {
+    var by = {}, wp = {};
+    D.models.forEach(function (m) { by[m.name] = m; });
+    D.weapon.forEach(function (w) { wp[w.model] = w; });
+    var p = by["Perceptron"], nn = by["Neural network"];
+    var stats = [
+      [fmt(D.meta.records), "LAPD crime records, 2020 to 2024"],
+      [nn["ROC-AUC"].toFixed(2), "neural network ROC-AUC on 2024 records (Perceptron " + p["ROC-AUC"].toFixed(2) + ")"],
+      [pct(nn["Accuracy"], 0), "of 2024 records the neural network labels correctly"],
+      ["−" + (wp["Perceptron"]["with"] - wp["Perceptron"].without).toFixed(2), "Perceptron ROC-AUC lost without the weapon field, which partly gives the answer away"]
+    ];
+    $("stats").innerHTML = stats.map(function (s) { return "<div class='stat'><div class='v'>" + s[0] + "</div><div class='l'>" + s[1] + "</div></div>"; }).join("");
+    $("scoreBars").innerHTML = D.models.map(function (m) {
+      var w = Math.max(0, (m["ROC-AUC"] - 0.5) / 0.5) * 100;
+      return "<div class='bar-row' data-name='" + m.name + "'><span>" + m.name + "</span><div class='bar-track'><div class='bar-fill' style='width:" + w.toFixed(1) +
+        "%;background:var(" + MODEL_VAR[m.name] + ")'></div><span class='bar-val' style='left:" + w.toFixed(1) + "%'>" + m["ROC-AUC"].toFixed(3) + "</span></div></div>";
+    }).join("");
+  }
+  $("scoreBars").addEventListener("mousemove", function (e) {
+    var row = e.target.closest(".bar-row"); if (!row) { hideTip(); return; }
+    var m = D.models.filter(function (x) { return x.name === row.getAttribute("data-name"); })[0];
+    showTip("<strong>" + m.name + "</strong><br>ROC-AUC " + m["ROC-AUC"].toFixed(3) + "<br>Accuracy " + pct(m["Accuracy"]) + "<br>Macro F1 " + m["Macro F1"].toFixed(3), e.clientX, e.clientY);
+  });
+  $("scoreBars").addEventListener("mouseleave", hideTip);
+
   function renderScores() {
     $("scoreTable").querySelector("tbody").innerHTML = D.models.map(function (m) {
       return "<tr><td><span class='swatch' style='background:var(" + MODEL_VAR[m.name] + ")'></span>" + m.name + "</td><td>" + m["ROC-AUC"].toFixed(3) + "</td><td>" + m["Accuracy"].toFixed(3) + "</td><td>" + m["Macro F1"].toFixed(3) + "</td></tr>";
@@ -831,10 +887,10 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     requestAnimationFrame(function () { pending = false; R = aggregate(); renderAll(); });
   }
 
-  themeLabel();
   initMap();
   rebuildCharts();
   renderScores();
+  renderStory();
   R = aggregate();
   renderAll();
 })();
