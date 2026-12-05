@@ -1,208 +1,116 @@
-# LA Crime Classification — From Perceptron to Neural Network (MLP)
+# LA crime records: Perceptron and neural network
 
-> **Task:** Binary classification of LAPD crimes into **Part 1 vs Part 2** using LA Crime Data (2020–Present).  
-> **Project arc:** Start with a **linear Perceptron baseline**, then extend to a **non-linear Neural Network (MLP)** while keeping the same preprocessing pipeline for a fair comparison.
+Classifying one million Los Angeles Police Department crime records as Part 1 or Part 2 with a calibrated Perceptron and a small neural network.
 
----
+**Interactive dashboard:** https://prans-code.github.io/la-crime-perceptron-nn/dashboard/
 
-## Table of Contents
-- [Project Overview](#project-overview)
-- [Problem Definition](#problem-definition)
-- [Dataset](#dataset)
-- [Feature Engineering](#feature-engineering)
-- [Preprocessing Pipeline](#preprocessing-pipeline)
-- [Models](#models)
-  - [Perceptron Baseline](#perceptron-baseline)
-  - [Neural Network (MLP)](#neural-network-mlp)
-- [Results](#results)
-- [Notebook Walkthrough](#notebook-walkthrough)
-- [Visual Highlights](#visual-highlights)
-- [Reproducibility](#reproducibility)
-- [Recommended Improvements](#recommended-improvements)
-- [Repository Structure](#repository-structure)
-- [Credits](#credits)
+The dashboard is one static page with its data embedded. It has cross-filters (area, year, hour range, victim sex, victim age band, premises), a map of the 21 LAPD areas, a weekday-by-hour heatmap, a threshold explorer that recomputes confusion matrices, precision and recall for both models, error rates by group and the weapon-field side test. It works on GitHub Pages and when opened directly from disk.
 
----
+The page holds counts only, never individual records. No published count covers fewer than 5 records: in smaller combinations the most sensitive detail (victim age band first, then victim sex, then other fields) is withheld and merged into a "withheld" category, so totals still add up. To keep that rule without losing much detail, the hour filter works in 3-hour steps, the weekday-by-hour heatmap responds to area and year, and the model views respond to area, victim sex and age band.
 
-## Project Overview
+## The task
 
-This repository is an applied machine learning project built around a real-world, high-volume tabular dataset: LAPD crime incidents from 2020 to present.  
-The project is designed to be both:
-- **educational** (how a Perceptron works, and where it fails), and
-- **practical** (a full preprocessing + model + evaluation workflow on messy real data).
+US crime reporting splits offences into **Part 1** (homicide, rape, robbery, aggravated assault, burglary, theft, vehicle theft, arson) and **Part 2** (all other offences). Given when and where a crime happened, the type of premises, the weapon recorded and basic victim details, the models predict which group the record belongs to.
 
-The key design choice: **keep preprocessing fixed**, and swap models.  
-That lets us make a controlled claim:
-
-> If performance improves, it’s because the model learned better structure — not because we changed the data pipeline.
-
----
-
-## Problem Definition
-
-We model crime severity as a **binary classification** task:
-
-- **Class “1”**: Part 1 crimes (more severe)
-- **Class “2”**: Part 2 crimes (less severe)
-
-The goal is to predict the class using temporal, spatial, demographic, and contextual features.
-
-Primary evaluation metric: **ROC-AUC**  
-(ROC-AUC is threshold-independent and more reliable than accuracy when classes are imbalanced.)
-
----
-
-## Dataset
-
-- **Source**: LAPD Crime Data (2020–Present) CSV (`Crime_Data_from_2020_to_Present.csv`)
-- **Scale**: ~1M incidents (large, noisy, missing values, mixed types)
-- **Coverage**: Los Angeles area
-
-> **Note:** The raw CSV is not committed to this repo due to size.
-
----
-
-## Feature Engineering
-
-This project constructs model-ready features from raw columns:
-
-### Temporal
-- Year, Month, Weekday
-- Hour, Minute
-- IsWeekend
-
-### Spatial
-- Latitude/Longitude binning (to reduce noise + create locality features)
-- Area Name
-
-### Demographic
-- Victim age
-- Victim sex
-
-### Contextual
-- Premise description
-- Weapon description
-
-These feature groups are intentionally heterogeneous — which is why the preprocessing is built as separate numeric vs categorical pipelines.
-
----
-
-## Preprocessing Pipeline
-
-A single sklearn **ColumnTransformer** is used for both models to ensure fairness and prevent leakage.
-
-### Numeric pipeline
-- Missing values → median imputation
-- Scaling → StandardScaler
-
-### Categorical pipeline
-- Missing values → most frequent imputation
-- One-hot encoding (`handle_unknown="ignore"`)
-- Optional: minimum-frequency grouping to reduce sparse explosion
-
----
-
-## Models
-
-### Perceptron Baseline
-A Perceptron is a linear classifier. It learns a single decision boundary:
-
-\[
-\hat{y} = \text{sign}(w^T x + b)
-\]
-
-Pros:
-- Fast, simple baseline
-- Good for understanding linear separability
-
-Limitations:
-- Cannot learn non-linear interactions (e.g., hour × area × premise)
-- Often underfits complex tabular patterns
-
-The repo originally implemented:
-- hyperparameter optimization
-- probability calibration
-- standard evaluation + diagnostics
-
----
-
-### Neural Network (MLP)
-
-We extend the Perceptron into a **Multi-Layer Perceptron (MLP)** using TensorFlow/Keras, integrated into the sklearn pipeline using **SciKeras**.
-
-#### Why this is a “natural” extension
-A neural network is essentially stacked perceptrons with non-linear activations:
-
-- Hidden layers (Dense + ReLU) learn feature interactions
-- Dropout reduces overfitting
-- Sigmoid output gives probability for binary classification
-
-#### Integration design (important)
-We keep the same pipeline structure:
-
-**Preprocess (ColumnTransformer) → Model**
-
-This ensures the comparison is about **model capacity**, not data differences.
-
----
+The project starts with the simplest linear classifier, a Perceptron, and then builds a multi-layer perceptron (a neural network with hidden layers) on exactly the same inputs and preprocessing. A logistic regression is included as a stronger linear reference, and a majority-class baseline sets the floor.
 
 ## Results
 
-### Perceptron (baseline)
-- **Accuracy:** 0.7532
-- **ROC-AUC:** 0.8349
-- **Macro F1:** 0.7318
-
-### Neural Network (MLP)
-- **Accuracy:** ~0.81
-- **ROC-AUC:** ~0.89
-- Class-wise performance improves, especially in overall separability (ROC-AUC)
-
-### Comparison Summary
+All 1,004,894 records, split by date: train on 2020 to 2022, tune on 2023, test once on 2024.
 
 | Model | ROC-AUC | Accuracy | Macro F1 |
-|------|--------:|---------:|---------:|
-| Perceptron | 0.835 | 0.753 | 0.732 |
-| Neural Network (MLP) | **0.89** | **0.81** | **~0.80** |
+|---|---:|---:|---:|
+| Majority baseline (always Part 1) | 0.500 | 0.688 | 0.408 |
+| Calibrated Perceptron | 0.820 | 0.784 | 0.741 |
+| Logistic regression | 0.869 | 0.799 | 0.769 |
+| **Neural network (MLP)** | **0.896** | **0.828** | **0.802** |
 
-**Interpretation:**  
-The MLP improves ROC-AUC substantially, indicating better separation between Part 1 vs Part 2 crimes across thresholds. This supports the conclusion that the task is **not linearly separable**, and benefits from non-linear modeling.
+- **ROC-AUC** is the chance that a random Part 1 record gets a higher score than a random Part 2 record (0.5 is guessing). It does not depend on a threshold.
+- **Accuracy** and **macro F1** (the average F1 score of the two classes) use a threshold chosen on 2023 for each model.
+- The neural network finds Part 1 records as often as the Perceptron (recall 0.864 against 0.866) while wrongly labelling far fewer Part 2 records (Part 2 recall 0.748 against 0.604).
+- On January to March 2024 alone, before most of the shift in record mix described below, ROC-AUC is 0.819 (Perceptron), 0.856 (logistic regression) and 0.884 (neural network).
 
----
+![ROC curves on the 2024 test year](images/roc_curves.png)
 
-## Notebook Walkthrough
+## Data
 
-The primary workflow is contained in the notebook:
+![Records and Part 1 share per quarter](images/part1_share_by_quarter.png)
 
-- **EDA & cleaning**: missing values, validity checks, distributions
-- **Feature engineering**: time parsing, bins, derived columns
-- **Preprocessing pipeline**: ColumnTransformer for numeric + categorical
-- **Model 1**: Perceptron baseline (+ tuning/calibration)
-- **Model 2**: Neural Network MLP (SciKeras inside sklearn Pipeline)
-- **Evaluation**: ROC-AUC, classification report, confusion matrix, ROC curve
-- **Diagnostics**: permutation importance (optional), error patterns
+Record counts are steady until early 2024, then fall while the Part 1 share rises from about 60% to 80%. This coincides with the LAPD's move to a new records system, after which this dataset stopped receiving most new records. The 2024 test year therefore differs from the training years, which makes the time-based test harder than a random split and shows how the models hold up when the data change.
 
----
+![Records and Part 1 share by weekday and hour](images/hour_weekday_heatmap.png)
 
-## Visual Highlights
+Most records fall in the afternoon and evening. The noon spike is partly a recording habit (12:00 is often entered when the time is unknown). The Part 1 share is highest overnight, when many vehicle thefts and burglaries are recorded.
 
-Recommended visuals to keep the notebook and README “report-like”:
+## Method
 
-- Crimes by hour and weekday (temporal rhythms)
-- Top crime categories; area distribution
-- Confusion matrix and ROC curve (evaluation)
-- Permutation importance bar chart (top features)
-- (Optional) Map of LA crimes (geopandas + contextily)
+**Inputs (15):** year, month, weekday, weekend flag, hour, minute, victim age, latitude, longitude, latitude and longitude rounded to 0.01° (about 1 km), victim sex, LAPD area, premises type and weapon.
 
-> Tip: Save figures to `reports/figures/` and embed them in the README.
+**Cleaning:** victim ages of 0 or below, or above 110, are treated as missing; coordinates outside Los Angeles are treated as missing; blank text fields become `Unknown`.
 
----
+**Preprocessing (shared by every model, fitted on 2020 to 2022 only):** median imputation and standard scaling for numbers; most-frequent imputation and one-hot encoding for text fields, with categories seen fewer than 50 times grouped together. This gives 385 columns, kept as a sparse matrix.
 
-## Reproducibility
+**Models:**
+- **Perceptron:** 60 settings of penalty, penalty strength, learning rate and early stopping compared on 2023 ROC-AUC; class weights balance Part 1 and Part 2. Its raw scores are turned into probabilities with a sigmoid (Platt) calibration fitted on 2023.
+- **Logistic regression:** regularisation strength tuned on 2023, balanced class weights.
+- **Neural network (Keras):** two hidden layers of 256 and 128 ReLU units with 20% dropout and a sigmoid output (131,841 parameters), chosen from three sizes on 2023 ROC-AUC. Trained with Adam, balanced class weights and early stopping on 2023 ROC-AUC (patience 3, best weights kept).
 
-### 1) Create environment
+## Side test: the weapon field
+
+| Model | ROC-AUC with weapon | Without weapon | Change |
+|---|---:|---:|---:|
+| Perceptron | 0.820 | 0.700 | −0.120 |
+| Logistic regression | 0.869 | 0.830 | −0.039 |
+| Neural network | 0.896 | 0.861 | −0.035 |
+
+The weapon field is filled in when an officer records and classifies the crime, so it partly hints at the answer: aggravated assault (Part 1) is told apart from simple assault (Part 2) largely by whether a weapon was used, and most property crimes have no weapon recorded. Without it the neural network still reaches 0.861, while the Perceptron falls to 0.700, so the Perceptron leans on this hint much more.
+
+## Fairness check
+
+![Error rates by victim sex](images/fairness_by_sex.png)
+
+On the 2024 test year:
+- For female and male victims, the neural network's overall error rates are similar (23.9% and 23.0%), but the errors differ in kind: Part 2 records with male victims are more often labelled Part 1 (false positive rate 33.3% against 15.9%), and Part 1 records with female victims are more often missed (false negative rate 30.8% against 17.3%). This follows the crime mix: the Part 1 share is 64.7% for male victims and 53.8% for female victims.
+- Records with no recorded victim sex, or `X` (unknown or not a person, such as a business), are mostly Part 1 property crimes. The few Part 2 records in these groups are often labelled Part 1, far more by the Perceptron than by the neural network.
+- By area, the neural network's error rate ranges from 12.6% (Mission) to 20.3% (Southwest).
+
+These are descriptive checks on recorded data. They show where the models make different kinds of mistakes, not whether a model is fair for any particular use.
+
+## Limitations and intended use
+
+- The data cover crimes reported to and recorded by the LAPD, not all crime. Reporting and recording differ by crime type, place and community, and change over time.
+- The 2024 test year includes a change in record mix linked to the new records system.
+- The weapon field and some victim details are recorded when the crime is classified, so the models describe patterns in recorded data; they do not forecast crime.
+- Victim sex is used as an input to keep the original feature set; dropping it would be a reasonable choice for any real use.
+- **This project is for learning and analysis of aggregate patterns. It must not be used to make decisions about individual people, places or police deployment.**
+
+## How to run
+
+Requires Python 3.12 and about 4 GB of free memory.
+
 ```bash
 python -m venv .venv
-# Windows: .\.venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+jupyter nbconvert --to notebook --execute --inplace la_crime_perceptron_nn.ipynb
+```
+
+Or open `la_crime_perceptron_nn.ipynb` in Jupyter or VS Code and run all cells (about 8 minutes on a laptop CPU). On the first run the notebook downloads the needed columns from the LA open-data portal into `data/` (not tracked by git). It writes the charts in `images/` and the data embedded in `dashboard/index.html`.
+
+To view the dashboard locally, open `dashboard/index.html` in a browser.
+
+## Repository
+
+```
+la_crime_perceptron_nn.ipynb   analysis, models, side test, fairness check, dashboard export
+dashboard/index.html           static interactive dashboard (data embedded)
+images/                        charts used in this README
+requirements.txt               pinned Python packages
+data/                          downloaded data (git-ignored)
+```
+
+## Data source and licence
+
+Data: Los Angeles Police Department, [Crime Data from 2020 to 2024](https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8) (dataset `2nrs-mtv8`), City of Los Angeles open-data portal, released under the [CC0 1.0 public-domain dedication](https://creativecommons.org/publicdomain/zero/1.0/). The portal notes that the dataset is no longer updated and remains available for historical reference. Map tiles in the dashboard © OpenStreetMap contributors.
+
+Code: [MIT licence](LICENSE).
