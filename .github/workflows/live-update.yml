@@ -1,0 +1,49 @@
+# Weekly live update: download the LAPD's current crime data, retrain the light models,
+# and commit the new aggregate figures (dashboard/live.json) so the dashboard refreshes.
+name: Weekly live update
+
+on:
+  schedule:
+    - cron: "0 6 * * 2"   # Tuesdays 06:00 UTC, after the portal's weekly refresh
+  workflow_dispatch:       # allows a manual run from the Actions tab
+
+permissions:
+  contents: write          # needed only to commit dashboard/live.json
+
+concurrency:
+  group: live-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements-live.txt
+
+      - name: Install light dependencies
+        run: pip install -r pipeline/requirements-live.txt
+
+      - name: Download data, retrain and write dashboard/live.json
+        env:
+          # Optional free app token from data.lacity.org; raises the portal's rate limits
+          LA_OPEN_DATA_APP_TOKEN: ${{ secrets.LA_OPEN_DATA_APP_TOKEN }}
+        run: python -m pipeline.live_update
+
+      - name: Commit the update if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dashboard/live.json
+          if git diff --cached --quiet; then
+            echo "No change this week."
+          else
+            git commit -m "Live update: data through $(python -c "import json;print(json.load(open('dashboard/live.json'))['data_through'])")"
+            git push
+          fi

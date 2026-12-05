@@ -1,0 +1,4 @@
+# Light dependencies for the weekly live update (no TensorFlow)
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
