@@ -116,6 +116,7 @@ dashboard/index.html           static interactive dashboard (data embedded)
 images/                        charts used in this README
 requirements.txt               pinned Python packages
 data/                          downloaded data (git-ignored)
+archive/v1/                    original course notebook, kept for reference (see archive/README.md)
 ```
 
 ## Data source and licence
@@ -126,4 +127,4 @@ Code: [MIT licence](LICENSE).
 
 ## About
 
-Began as a solo machine-learning course project (a single Perceptron notebook) and has since been rebuilt and extended by the author. The original notebook remains in this repository's history.
+Began as a solo machine-learning course project (a single Perceptron notebook) and has since been rebuilt and extended by the author. The original notebook is kept in [`archive/v1/`](archive/), with a note on what changed and why.
