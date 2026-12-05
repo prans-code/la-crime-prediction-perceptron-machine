@@ -12,7 +12,7 @@
   color-scheme: dark;
   --bg: #0b0b0b; --surface: #141414; --surface-2: #1d1d1d; --border: #2a2a2a;
   --text: #f2f2ee; --text-2: #b9b9b2; --muted: #8f8e88; --faint: #343432;
-  --accent: #C6FF00; --on-accent: #0b0b0b;
+  --accent: #f2f2ee; --on-accent: #0b0b0b; --brand: #C6FF00;
   /* model colours: lime marks the neural network, the project's lead model */
   --perc: #338ced; --lr: #e76624; --nn: #C6FF00; --base: #8f8e88;
   --seq-0: #13263f; --seq-1: #1757ac; --seq-2: #2a78d6; --seq-3: #6aabf1; --seq-4: #cce3fd;
@@ -37,7 +37,7 @@ h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; 
 
 
 /* Story (main view) */
-.kicker { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 3px; margin-bottom: 18px; }
+.kicker { display: inline-block; background: var(--brand); color: var(--on-accent); font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 3px; margin-bottom: 18px; }
 .hero { padding: 28px 0 8px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin: 28px 0; }
 .stat { background: var(--surface); padding: 18px 20px; }
@@ -53,7 +53,7 @@ h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; 
 .bar-axis { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: .72rem; color: var(--muted); margin-top: 6px; }
 .bar-axis .ticks { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 4px; margin-right: 52px; }
 @media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } .bar-axis { grid-template-columns: 1fr; } .bar-axis > span:first-child { display: none; } }
-.ethics { border: 1px solid var(--accent); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
+.ethics { border: 1px solid var(--muted); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
 .ethics h2 { margin-bottom: 10px; }
 .ethics p, .ethics li { color: var(--text-2); font-size: .9rem; }
 .ethics li { margin-bottom: 6px; }
@@ -69,7 +69,7 @@ h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; 
   html { scroll-behavior: smooth; }
 }
 
-.card.ethics { border-color: var(--accent); }
+.card.ethics { border-color: var(--muted); }
 
 /* Selection bar */
 .selbar { position: sticky; top: 0; z-index: 500; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
@@ -80,7 +80,19 @@ h3 { font-size: .9rem; margin: 0 0 8px; color: var(--text-2); font-weight: 600; 
 .active-tags span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
 
 /* Filters */
-details.filters { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.filters { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; padding-top: 14px; }
+details.morefilters { border-top: 1px solid var(--border); }
+details.morefilters > summary { cursor: pointer; padding: 10px 16px; font-size: .86rem; color: var(--text-2); list-style: none; }
+details.morefilters > summary::-webkit-details-marker { display: none; }
+details.morefilters > summary::before { content: "+ "; color: var(--text); font-weight: 700; }
+details.morefilters[open] > summary::before { content: "\2212 "; }
+details.more { margin-top: 16px; }
+details.more > summary { cursor: pointer; list-style: none; display: inline-block; font-weight: 650; padding: 10px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); margin-bottom: 16px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: " \25BE"; color: var(--text-2); }
+details.more[open] > summary::after { content: " \25B4"; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 details.filters > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
 details.filters > summary::-webkit-details-marker { display: none; }
 details.filters > summary::after { content: "Show"; font-weight: 400; font-size: .8rem; color: var(--text-2); }
@@ -101,7 +113,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
 .kpi .v { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .kpi .l { color: var(--text-2); font-size: .8rem; }
-.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
 .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
 @media (max-width: 960px) { .span-8, .span-4, .span-6, .span-7, .span-5 { grid-column: span 12; } }
@@ -118,14 +130,15 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .leaflet-tooltip { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .leaflet-tooltip-top:before { border-top-color: var(--border); }
 #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.2); }
-.legend { display: flex; align-items: center; gap: 8px; font-size: .76rem; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; }
-.legend .ramp { display: flex; height: 10px; width: 160px; border-radius: 3px; overflow: hidden; }
+.legend { display: flex; align-items: center; gap: 10px; font-size: .86rem; color: var(--text-2); margin-top: 10px; flex-wrap: wrap; }
+.legend .lg-t { color: var(--text); font-weight: 650; }
+.legend .ramp { display: flex; height: 14px; width: 220px; max-width: 45vw; border-radius: 3px; overflow: hidden; gap: 2px; }
 .legend .ramp span { flex: 1; }
 .chart-box { position: relative; height: 260px; }
 .chart-box.tall { height: 300px; }
 .chart-box.short { height: 210px; }
 
-.heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: .68rem; color: var(--text-2); }
+.heat { display: grid; grid-template-columns: 38px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: .78rem; color: var(--text-2); }
 .heat .cell { height: 22px; border-radius: 3px; transition: opacity .15s; }
 .heat .cell.off { opacity: .18; }
 .heat .cell:hover { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -203,8 +216,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
     </div>
   </div>
 
-  <details class="filters" id="filters" open>
-    <summary>Filters</summary>
+  <div class="filters" id="filters">
     <div class="fgrid">
       <div class="fgroup">
         <label class="fl" for="areaSel">Area</label>
@@ -215,6 +227,10 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
         <span class="fl">Year</span>
         <div class="chips" id="fYear"></div>
       </div>
+    </div>
+    <details class="morefilters">
+      <summary>More filters: hour, victim sex, age band, premises</summary>
+      <div class="fgrid">
       <div class="fgroup">
         <span class="fl">Hour of day (3-hour steps)</span>
         <div class="range-row"><span>From</span><input type="range" id="hourFrom" min="0" max="7" step="1" value="0" aria-label="From hour band"></div>
@@ -233,8 +249,9 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
         <span class="fl">Premises</span>
         <div class="chips" id="fPrem"></div>
       </div>
-    </div>
-  </details>
+      </div>
+    </details>
+  </div>
 
   <section class="kpis" id="kpis" aria-label="Key figures for the selection"></section>
 
@@ -253,19 +270,34 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       <p class="note">Circles sit at each area's median record location; size shows records in the selection. Select a circle to add or remove that area. Error rates use 2024 records at the thresholds set in the model explorer.</p>
     </section>
 
-    <div class="span-5 stack">
-      <section class="card">
-        <div class="card-head"><h2>Records by year</h2></div>
-        <div class="chart-box short"><canvas id="yearChart" role="img" aria-label="Records per year in the selection"></canvas></div>
-        <p class="note">Select a bar to add or remove that year. The 2024 drop reflects the LAPD's move to a new records system.</p>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Part 1 share by premises</h2></div>
-        <div class="chart-box short"><canvas id="premChart" role="img" aria-label="Part 1 share by premises type"></canvas></div>
-        <p class="note">Select a bar to add or remove that premises type.</p>
-      </section>
-    </div>
+    <section class="card span-5">
+      <div class="card-head"><h2>Side test: weapon field</h2></div>
+      <div class="chart-box"><canvas id="weaponChart" role="img" aria-label="ROC-AUC with and without the weapon field"></canvas></div>
+      <p class="note">The weapon is recorded when the crime is classified, so it partly hints at the answer. Each model was retrained without it. Whole 2024 test year; not affected by filters.</p>
+    </section>
 
+    <section class="card span-12">
+      <div class="card-head">
+        <h2>Error rates by group</h2>
+        <div class="seg" role="group" aria-label="Group by">
+          <button type="button" data-fgroup="sex" aria-pressed="true">Victim sex</button>
+          <button type="button" data-fgroup="age" aria-pressed="false">Age band</button>
+        </div>
+        <div class="seg" role="group" aria-label="Error measure">
+          <button type="button" data-fmetric="fpr" aria-pressed="true">False positive</button>
+          <button type="button" data-fmetric="fnr" aria-pressed="false">False negative</button>
+          <button type="button" data-fmetric="err" aria-pressed="false">Overall</button>
+        </div>
+      </div>
+      <div id="fairEmpty" class="empty hidden">Add 2024 to the year filter to see error rates.</div>
+      <div class="chart-box tall" id="fairBox"><canvas id="fairChart" role="img" aria-label="Error rates by group for both models"></canvas></div>
+      <p class="note">False positive: Part 2 record labelled Part 1. False negative: Part 1 record labelled Part 2. 2024 records, current thresholds, area and the other victim filter applied. Groups differ in crime mix: records with no recorded victim are mostly property crimes, which are Part 1.</p>
+    </section>
+  </div>
+
+  <details class="more" id="moreDetail">
+    <summary>Show more detail: time patterns, threshold explorer, ROC curves</summary>
+    <div class="grid">
     <section class="card span-12">
       <div class="card-head">
         <h2>When crimes happen</h2>
@@ -278,6 +310,19 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       <div class="legend" id="heatLegend"></div>
       <p class="note">Filtered by area and year only. Hours outside the hour filter are faded. The bright noon column is partly a recording habit: 12:00 is often entered when the time is unknown.</p>
     </section>
+
+    <div class="span-12 two">
+      <section class="card">
+        <div class="card-head"><h2>Records by year</h2></div>
+        <div class="chart-box short"><canvas id="yearChart" role="img" aria-label="Records per year in the selection"></canvas></div>
+        <p class="note">Select a bar to add or remove that year. The 2024 drop reflects the LAPD's move to a new records system.</p>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Part 1 share by premises</h2></div>
+        <div class="chart-box short"><canvas id="premChart" role="img" aria-label="Part 1 share by premises type"></canvas></div>
+        <p class="note">Select a bar to add or remove that premises type.</p>
+      </section>
+    </div>
 
     <section class="card span-12" id="explorer">
       <div class="card-head">
@@ -311,42 +356,21 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
       </div>
     </section>
 
-    <section class="card span-7">
-      <div class="card-head">
-        <h2>Error rates by group</h2>
-        <div class="seg" role="group" aria-label="Group by">
-          <button type="button" data-fgroup="sex" aria-pressed="true">Victim sex</button>
-          <button type="button" data-fgroup="age" aria-pressed="false">Age band</button>
-        </div>
-        <div class="seg" role="group" aria-label="Error measure">
-          <button type="button" data-fmetric="fpr" aria-pressed="true">False positive</button>
-          <button type="button" data-fmetric="fnr" aria-pressed="false">False negative</button>
-          <button type="button" data-fmetric="err" aria-pressed="false">Overall</button>
-        </div>
-      </div>
-      <div id="fairEmpty" class="empty hidden">Add 2024 to the year filter to see error rates.</div>
-      <div class="chart-box tall" id="fairBox"><canvas id="fairChart" role="img" aria-label="Error rates by group for both models"></canvas></div>
-      <p class="note">False positive: Part 2 record labelled Part 1. False negative: Part 1 record labelled Part 2. 2024 records, current thresholds, area and the other victim filter applied. Groups differ in crime mix: records with no recorded victim are mostly property crimes, which are Part 1.</p>
-    </section>
-
     <section class="card span-5">
       <div class="card-head"><h2>Group detail</h2></div>
       <div style="overflow-x:auto"><table id="fairTable"><thead></thead><tbody></tbody></table></div>
     </section>
 
-    <section class="card span-6">
-      <div class="card-head"><h2>Side test: weapon field</h2></div>
-      <div class="chart-box"><canvas id="weaponChart" role="img" aria-label="ROC-AUC with and without the weapon field"></canvas></div>
-      <p class="note">The weapon is recorded when the crime is classified, so it partly hints at the answer. Each model was retrained without it. Whole 2024 test year; not affected by filters.</p>
-    </section>
-
-    <section class="card span-6">
+    <section class="card span-7">
       <div class="card-head"><h2>ROC curves and scores</h2></div>
       <div class="chart-box short"><canvas id="rocChart" role="img" aria-label="ROC curves for three models"></canvas></div>
       <div style="overflow-x:auto;margin-top:10px"><table id="scoreTable"><thead><tr><th>Model</th><th>ROC-AUC</th><th>Accuracy</th><th>Macro F1</th></tr></thead><tbody></tbody></table></div>
       <p class="note">Whole 2024 test year at the tuned thresholds; not affected by filters. ROC-AUC is the chance a random Part 1 record scores above a random Part 2 record.</p>
     </section>
+    </div>
+  </details>
 
+  <div class="grid" style="margin-top:16px">
     <section class="card span-12 ethics" id="ethicsPanel" aria-labelledby="ethicsPanelHead">
       <h2 id="ethicsPanelHead">Crime data, prediction and feedback loops</h2>
       <ul>
@@ -372,6 +396,8 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
 (function () {
   "use strict";
   var D = JSON.parse(document.getElementById("dashboard-data").textContent);
+  // Plain-English label for the LAPD code X (sex unknown, or the victim is not a person, such as a business)
+  D.dims.sex = D.dims.sex.map(function (s) { return s === "X" ? "X (unknown or not a person)" : s; });
   var root = document.documentElement, tip = document.getElementById("tip");
   var $ = function (id) { return document.getElementById(id); };
   var css = function (n) { return getComputedStyle(root).getPropertyValue(n).trim(); };
@@ -524,8 +550,9 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   function legend(el, lo, hi, prefix, label, asPct) {
     var f = asPct ? function (v) { return pct(v, 0); } : function (v) { return fmt(Math.round(v)); };
     if (!isFinite(lo) || !isFinite(hi)) { el.innerHTML = "<span>" + label + ": no records in the selection</span>"; return; }
-    el.innerHTML = "<span>" + label + "</span><span>" + f(lo) + "</span><span class='ramp'>" +
-      ramp(prefix).map(function (c) { return "<span style='background:" + c + "'></span>"; }).join("") + "</span><span>" + f(hi) + "</span>";
+    var words = asPct ? ["lower", "higher"] : ["fewer", "more"];
+    el.innerHTML = "<span class='lg-t'>" + label + "</span><span>" + words[0] + " (" + f(lo) + ")</span><span class='ramp'>" +
+      ramp(prefix).map(function (c) { return "<span style='background:" + c + "'></span>"; }).join("") + "</span><span>" + words[1] + " (" + f(hi) + ")</span>";
   }
   function setPressed(sel, el) { document.querySelectorAll(sel).forEach(function (x) { x.setAttribute("aria-pressed", x === el ? "true" : "false"); }); }
   function minmax(arr) {
@@ -568,7 +595,6 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   $("hourFrom").addEventListener("input", hourInput);
   $("hourTo").addEventListener("input", hourInput);
   $("resetBtn").addEventListener("click", function () { resetState(); $("hourFrom").value = 0; $("hourTo").value = 7; update(); });
-  if (window.innerWidth < 700) $("filters").removeAttribute("open");
 
   function syncControls() {
     function sync(el, arr) { el.querySelectorAll(".chip").forEach(function (b, i) { b.setAttribute("aria-pressed", arr[i] ? "true" : "false"); }); }
@@ -888,6 +914,9 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
   }
 
   initMap();
+  $("moreDetail").addEventListener("toggle", function () {
+    if (this.open) Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+  });
   rebuildCharts();
   renderScores();
   renderStory();
