@@ -1,8 +1,8 @@
 # LA crime records: Perceptron and neural network
 
-Classifying one million Los Angeles Police Department crime records as Part 1 or Part 2 with a calibrated Perceptron and a small neural network.
+Classifying one million Los Angeles Police Department crime records as Part 1 or Part 2 with a calibrated Perceptron and a small neural network, and asking what recorded police data can and cannot tell us.
 
-**Interactive dashboard:** https://prans-code.github.io/la-crime-perceptron-nn/dashboard/
+**Interactive dashboard:** https://prans-code.github.io/la-crime-prediction-perceptron-machine/dashboard/ (or open `dashboard/index.html` from a download of this repository)
 
 The dashboard is one static page with its data embedded. It has cross-filters (area, year, hour range, victim sex, victim age band, premises), a map of the 21 LAPD areas, a weekday-by-hour heatmap, a threshold explorer that recomputes confusion matrices, precision and recall for both models, error rates by group and the weapon-field side test. It works on GitHub Pages and when opened directly from disk.
 
@@ -13,6 +13,15 @@ The page holds counts only, never individual records. No published count covers 
 US crime reporting splits offences into **Part 1** (homicide, rape, robbery, aggravated assault, burglary, theft, vehicle theft, arson) and **Part 2** (all other offences). Given when and where a crime happened, the type of premises, the weapon recorded and basic victim details, the models predict which group the record belongs to.
 
 The project starts with the simplest linear classifier, a Perceptron, and then builds a multi-layer perceptron (a neural network with hidden layers) on exactly the same inputs and preprocessing. A logistic regression is included as a stronger linear reference, and a majority-class baseline sets the floor.
+
+## Why this needs care: crime data and prediction
+
+This project classifies records that already exist. It does not forecast where or when crime will happen, and it is not a predictive-policing tool. It still learns from police records, so the same cautions apply.
+
+- **Records measure policing as well as crime.** A record exists only when a crime is reported to, or found by, the police and then written down. Running a predictive-policing algorithm on Oakland drug-arrest records sent attention mainly to Black neighbourhoods, while public-health estimates suggested drug use was spread across the city ([Lum and Isaac, 2016](https://academic.oup.com/jrssig/article/13/5/14/7029190)). A model trained on records inherits where police looked.
+- **Predictions can feed back into the data.** If a model's output sends officers somewhere, they record more crime there, the next round of data "confirms" the model, and the loop repeats. Ensign and colleagues showed mathematically how this can run away, and that reports from the public soften it but do not remove it ([Ensign et al., 2018](https://proceedings.mlr.press/v81/ensign18a.html)).
+- **Los Angeles has lived this debate.** The LAPD used the PredPol place-prediction software from 2011 and stopped in April 2020, after a 2019 Inspector General review found the department's data could not show whether its data-driven programmes worked ([LA Office of the Inspector General, 2019](https://www.oig.lacity.org/_files/ugd/b2dd23_21f6fe20f1b84c179abf440d4c049219.pdf)). The department cited cost; community campaigners credited their own pressure.
+- **What this project does about it:** it tests models on a later year rather than a random sample, checks error rates by victim sex and by area, tests how much one officer-recorded field (weapon) gives the answer away, publishes only aggregate counts of 5 or more, and states plainly below what the models must not be used for.
 
 ## Results
 
@@ -114,3 +123,7 @@ data/                          downloaded data (git-ignored)
 Data: Los Angeles Police Department, [Crime Data from 2020 to 2024](https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8) (dataset `2nrs-mtv8`), City of Los Angeles open-data portal, released under the [CC0 1.0 public-domain dedication](https://creativecommons.org/publicdomain/zero/1.0/). The portal notes that the dataset is no longer updated and remains available for historical reference. Map tiles in the dashboard © OpenStreetMap contributors.
 
 Code: [MIT licence](LICENSE).
+
+## About
+
+Began as a solo machine-learning course project (a single Perceptron notebook) and has since been rebuilt and extended by the author. The original notebook remains in this repository's history.
