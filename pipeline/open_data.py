@@ -58,7 +58,8 @@ def fetch_all(dataset, columns, key, cache_dir, where=None, page_size=25_000, tr
         print(f"{dataset}: {expected:,} rows expected, {have:,} already cached")
 
     while have < expected:
-        cond = [f"{key} > '{last}'"] if last is not None else []
+        # keys go inside quotes in the query; a quote mark in a key is doubled, as the query language requires
+        cond = [f"{key} > '{str(last).replace(chr(39), chr(39) * 2)}'"] if last is not None else []
         if where:
             cond.append(f"({where})")
         params = {"$select": ",".join(columns), "$order": key, "$limit": page_size}
