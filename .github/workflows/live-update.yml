@@ -7,8 +7,7 @@ on:
     - cron: "0 6 * * 2"   # Tuesdays 06:00 UTC, after the portal's weekly refresh
   workflow_dispatch:       # allows a manual run from the Actions tab
 
-permissions:
-  contents: write          # needed only to commit dashboard/live.json
+permissions: {}           # nothing by default; the job below asks only for what it needs
 
 concurrency:
   group: live-update
@@ -18,10 +17,13 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write      # needed only to commit dashboard/live.json
     steps:
-      - uses: actions/checkout@v4
+      # Tools pinned to exact commits (Dependabot proposes updates)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip

@@ -146,10 +146,12 @@ To view the dashboard locally, open `dashboard/index.html` in a browser. To see 
 la_crime_perceptron_nn.ipynb   analysis, models, side test, fairness check, dashboard export
 dashboard/index.html           static interactive dashboard (study data embedded)
 dashboard/live.json            weekly live figures, written by the live job
+dashboard/fonts/               Fraunces and Inter fonts, served with the page (SIL Open Font License)
 pipeline/open_data.py          paged, resumable download from the LA open-data portal
 pipeline/live_update.py        weekly live job: download, retrain, write live.json
 pipeline/requirements-live.txt light packages for the live job (no TensorFlow)
-.github/workflows/             weekly schedule for the live job
+.github/workflows/             weekly schedule for the live job (actions pinned to exact commits)
+.github/dependabot.yml         monthly update proposals for those pinned actions
 images/                        charts used in this README
 requirements.txt               pinned Python packages
 data/                          downloaded data (git-ignored)
@@ -158,7 +160,7 @@ archive/v1/                    original course notebook, kept for reference (see
 
 ## Data source and licence
 
-Data: Los Angeles Police Department, [Crime Data from 2020 to 2024](https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8) (dataset `2nrs-mtv8`), City of Los Angeles open-data portal, released under the [CC0 1.0 public-domain dedication](https://creativecommons.org/publicdomain/zero/1.0/). Live data: LAPD NIBRS Offenses (`k7nn-b2ep`) and Victims (`gqf2-vm2j`), same portal. The portal notes that the 2020 to 2024 dataset is no longer updated and remains available for historical reference. Map tiles in the dashboard © OpenStreetMap contributors.
+Data: Los Angeles Police Department, [Crime Data from 2020 to 2024](https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-Present/2nrs-mtv8) (dataset `2nrs-mtv8`), City of Los Angeles open-data portal, released under the [CC0 1.0 public-domain dedication](https://creativecommons.org/publicdomain/zero/1.0/). Live data: LAPD NIBRS Offenses (`k7nn-b2ep`) and Victims (`gqf2-vm2j`), same portal. The portal notes that the 2020 to 2024 dataset is no longer updated and remains available for historical reference. Map tiles in the dashboard © OpenStreetMap contributors. Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1 (licence texts in `dashboard/fonts/`).
 
 Code: [MIT licence](LICENSE).
 
