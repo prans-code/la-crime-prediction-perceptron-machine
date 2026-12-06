@@ -188,6 +188,14 @@ def main():
     # complete weeks only (Monday to Sunday), by report date
     week = df["Reported"] - pd.to_timedelta(df["Reported"].dt.day_of_week, unit="D")
     last_complete = week.max() - pd.Timedelta(days=7) if df["Reported"].max().day_of_week < 6 else week.max()
+    # the portal receives recent reports late: drop latest weeks still filling up
+    # (fewer than 85% of the median of the 8 weeks before them)
+    per_week = week.value_counts().sort_index()
+    while True:
+        prior = per_week[per_week.index < last_complete].tail(8)
+        if len(prior) < 8 or per_week.get(last_complete, 0) >= 0.85 * prior.median():
+            break
+        last_complete -= pd.Timedelta(days=7)
     df, week = df[week <= last_complete].reset_index(drop=True), week[week <= last_complete].reset_index(drop=True)
     test_start = last_complete - pd.Timedelta(weeks=TEST_WEEKS - 1)
     val_start = test_start - pd.Timedelta(weeks=VAL_WEEKS)
