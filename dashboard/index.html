@@ -101,6 +101,11 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
 @media (max-width: 960px) { .span-8, .span-4, .span-6, .span-7, .span-5 { grid-column: span 12; } }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.now { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--faint); border-radius: 12px; }
+.now .bars { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin: 10px 0 4px; }
+.now .bars i { flex: 1; background: var(--text); border-radius: 2px 2px 0 0; min-height: 2px; }
+.now .bars i.part { background: var(--faint); }
+.now ol { margin: 6px 0 0; padding-left: 20px; font-size: .9rem; }
 .note { color: var(--text-2); font-size: .82rem; margin: 8px 0 0; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
 .seg button { font: inherit; font-size: .78rem; border: 0; background: transparent; color: var(--text-2); padding: 5px 10px; cursor: pointer; }
@@ -331,6 +336,7 @@ a:hover { text-decoration-color: var(--text); text-decoration-thickness: 2px; }
       <h2 id="f5">A model trained once goes stale; retraining brings it back</h2>
       <p>Since March 2024 the LAPD publishes its records in a newer format. Every Tuesday this page downloads them, rebuilds the Part 1 label from the offence codes, retrains the lighter models and checks two versions of each: one frozen, trained once on 2024 records, and one retrained on everything up to the latest weeks.</p>
       <p id="liveFact" class="aside">Loading the latest figures&hellip;</p>
+      <div class="now" id="nowBox" hidden aria-live="polite"></div>
     </div>
     <figure class="figure wide" id="liveFigure" hidden>
       <div class="ftitle">Weekly ROC-AUC of gradient-boosted trees, newer LAPD data</div>
@@ -1166,6 +1172,21 @@ a:hover { text-decoration-color: var(--text); text-decoration-thickness: 2px; }
         "<span class='sval' style='left:" + w.toFixed(1) + "%'>" + m["ROC-AUC"].toFixed(3) + "</span></div></div>";
     }).join("") + axis([0.5, 0.6, 0.7, 0.8, 0.9, 1.0], function (v) { return v.toFixed(1); });
   }
+  // straight from LAPD's open data when the page opens (Vercel function api/latest); hidden elsewhere
+  function gbDate(s) { return new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }); }
+  fetch("api/latest").then(function (r) { if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error(r.status); return r.json(); })
+    .then(function (j) {
+      var max = Math.max.apply(null, j.days.map(function (x) { return x.n; })) || 1;
+      var tot = (j.against.Person || 0) + (j.against.Property || 0) + (j.against.Society || 0) || 1;
+      var pc = function (k) { return Math.round(100 * (j.against[k] || 0) / tot) + "% against " + k.toLowerCase(); };
+      $("nowBox").innerHTML = "<b>Right now in LAPD's open data</b>" +
+        "<p class='note' style='margin-top:4px'>Checked when you opened this page. The newest record was reported on " + gbDate(j.newest_report) + ". Days are complete up to " + gbDate(j.complete_through) + "; the faint bars are still filling in, because records arrive over the following weeks.</p>" +
+        "<div class='bars' role='img' aria-label='Offences per day, last " + j.days.length + " days'>" + j.days.map(function (x) { return "<i class='" + (x.complete ? "" : "part") + "' style='height:" + (100 * x.n / max).toFixed(1) + "%' title='" + gbDate(x.d) + ": " + x.n + " offences'></i>"; }).join("") + "</div>" +
+        "<p class='note' style='margin:0'>Offences per day, " + gbDate(j.days[0].d) + " to " + gbDate(j.days[j.days.length - 1].d) + "</p>" +
+        "<p style='margin:12px 0 0;font-size:.9rem'>In the week " + gbDate(j.week_from) + " to " + gbDate(j.complete_through) + ": " + pc("Property") + ", " + pc("Person") + ", " + pc("Society") + ". Most common offences:</p>" +
+        "<ol>" + j.top.map(function (t) { return "<li>" + esc(t.name) + " (" + t.n + ")</li>"; }).join("") + "</ol>";
+      $("nowBox").hidden = false;
+    }).catch(function () {});
   if (location.protocol === "file:") {
     $("liveFact").textContent = "The live figures load when this page is served from a website (such as GitHub Pages), not when opened as a file.";
   } else {
