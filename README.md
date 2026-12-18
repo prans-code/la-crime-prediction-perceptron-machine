@@ -2,7 +2,9 @@
 
 Classifying one million Los Angeles Police Department crime records as Part 1 or Part 2 with a calibrated Perceptron, a small neural network and lighter alternatives, tracking how the models hold up on the LAPD's newer data every week, and asking what recorded police data can and cannot tell us.
 
-**Interactive dashboard:** https://prans-code.github.io/la-crime-prediction-perceptron-machine/dashboard/ (or open `dashboard/index.html` from a download of this repository)
+**Interactive dashboard:** https://la-crime-prediction-perceptron-mach.vercel.app/ (or open `dashboard/index.html` from a download of this repository)
+
+The Vercel site adds **Right now in LAPD's open data**: the newest records, daily counts and the most common offences, fetched from the city's open-data API when you open it. Mirror without the live panel: [GitHub Pages](https://prans-code.github.io/la-crime-prediction-perceptron-machine/dashboard/). The live panels run as small Vercel functions (in `dashboard/api/`), so they only appear on the Vercel site; on GitHub Pages or a local copy the rest of the page works and those panels stay hidden.
 
 The dashboard is a short illustrated story (the models, the weapon shortcut, who the mistakes fall on, how the data shifted, a weekly live tracker and the ethics) followed by a fold-out explorer. The explorer has cross-filters (area, year, hour range, victim sex, victim age band, premises), a map of the 21 LAPD areas, a weekday-by-hour heatmap, a threshold explorer that recomputes confusion matrices, precision and recall for both models, error rates by group and the weapon-field side test. The study data are embedded in the page, so it works on GitHub Pages and when opened directly from disk; the live section loads `dashboard/live.json` and appears only when the page is served from a website.
 
