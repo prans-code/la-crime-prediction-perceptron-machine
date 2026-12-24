@@ -138,7 +138,7 @@ pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace la_crime_perceptron_nn.ipynb
 ```
 
-Or open `la_crime_perceptron_nn.ipynb` in Jupyter or VS Code and run all cells (about 15 minutes on a laptop CPU). On the first run the notebook downloads the needed columns from the LA open-data portal into `data/` (not tracked by git), page by page so an interrupted download resumes where it stopped. It writes the charts in `images/` and the data embedded in `dashboard/index.html`.
+Or open `la_crime_perceptron_nn.ipynb` in Jupyter or VS Code and run all cells (about 15 minutes on a laptop CPU once the data is downloaded). The first run takes longer: it downloads about 1 million records, which took 3 minutes on one connection and 70 on another. The notebook downloads the needed columns from the LA open-data portal into `data/` (not tracked by git), page by page so an interrupted download resumes where it stopped. It writes the charts in `images/` and the data embedded in `dashboard/index.html`.
 
 To view the dashboard locally, open `dashboard/index.html` in a browser. To see the live section too, serve the folder, for example with `python -m http.server` from the repository folder, then open http://localhost:8000/dashboard/.
 
